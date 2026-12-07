@@ -45,7 +45,9 @@ function TransportPage() {
         e.preventDefault();
         const next = {};
         if (!s.farmerLocation?.latitude || !s.farmerLocation?.longitude) next.location = "Set your pickup location.";
-        if (!values.mandiId) next.mandiId = "Select a destination mandi.";
+        if (!values.mandiId || !s.availableMandis.some((m) => String(m.mandiId) === String(values.mandiId))) {
+            next.mandiId = "Select a destination mandi.";
+        }
         const qty = Number(values.quantity);
         if (!values.quantity || !Number.isFinite(qty) || qty <= 0) next.quantity = "Enter a quantity greater than 0.";
         else if (qty > 100000) next.quantity = "Quantity cannot exceed 100000 quintals.";
