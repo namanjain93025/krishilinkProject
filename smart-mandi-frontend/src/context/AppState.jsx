@@ -515,7 +515,8 @@ export function AppStateProvider({ children }) {
         setStorageCostSource({
             warehouseName: warehouse.warehouseName,
             dailyStorageCost: String(Number(warehouse.dailyStorageCost)),
-            storageRate: warehouse.storageRate
+            storageRate: warehouse.storageRate,
+            quantity: Number(warehouseResult.quantity)
         });
         notify(`Daily storage cost of ₹${Number(warehouse.dailyStorageCost).toLocaleString("en-IN")} applied to Sell-or-Wait.`);
         navigate("sell-wait");

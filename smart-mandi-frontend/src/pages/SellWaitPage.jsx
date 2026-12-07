@@ -10,8 +10,11 @@ import farmersImage from "../assets/images/farmers.jpg";
 
 function SellWaitPage() {
     const s = useAppState();
-    const storageApplied = s.storageCostSource &&
+    const storageFromWarehouse = s.storageCostSource &&
         String(s.storageCostSource.dailyStorageCost) === String(s.sellWaitFormValues.dailyStorageCost);
+    const quoteQuantityChanged = storageFromWarehouse &&
+        Number(s.storageCostSource.quantity) !== Number(s.sellWaitFormValues.quantity);
+    const storageApplied = storageFromWarehouse && !quoteQuantityChanged;
 
     return (
         <>
@@ -27,7 +30,21 @@ function SellWaitPage() {
             <div className="page-body">
                 <div className="section-container">
                     <div className="panel">
-                        {storageApplied ? (
+                        {quoteQuantityChanged ? (
+                            <div className="inline-alert warning mb-4" role="status">
+                                <AlertCircle size={16} aria-hidden="true" />
+                                <span>
+                                    The daily storage cost of ₹{Number(s.storageCostSource.dailyStorageCost).toLocaleString("en-IN")} was quoted for {s.storageCostSource.quantity} qtl at <strong>{s.storageCostSource.warehouseName}</strong>, not {s.sellWaitFormValues.quantity || 0} qtl.
+                                </span>
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline"
+                                    onClick={() => s.openWarehousesFrom({ commodity: s.sellWaitFormValues.commodity, quantity: s.sellWaitFormValues.quantity })}
+                                >
+                                    Get storage costs for the new quantity
+                                </button>
+                            </div>
+                        ) : storageApplied ? (
                             <div className="inline-alert success mb-4" role="status">
                                 <CheckCircle2 size={16} aria-hidden="true" />
                                 <span>
