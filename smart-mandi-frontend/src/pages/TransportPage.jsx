@@ -123,11 +123,10 @@ function TransportPage() {
                                     ))}
                                 </select>
                                 {errors.mandiId && <span className="field-error-msg" role="alert">{errors.mandiId}</span>}
-                                {s.availableMandis.length === 0 && (
-                                    <button type="button" className="btn btn-sm btn-outline mt-2" onClick={s.handleLoadNearbyMandis} disabled={s.nearbyLoading}>
-                                        {s.nearbyLoading ? <Loader2 size={14} className="spin" /> : <MapPin size={14} />} Discover nearby mandis
-                                    </button>
-                                )}
+                                <button type="button" className="btn btn-sm btn-outline mt-2" onClick={s.handleLoadNearbyMandis} disabled={s.nearbyLoading}>
+                                    {s.nearbyLoading ? <Loader2 size={14} className="spin" /> : <MapPin size={14} />}
+                                    {s.availableMandis.length === 0 ? " Discover nearby mandis" : " Discover mandis near this pickup"}
+                                </button>
                             </div>
                             <div className="form-group">
                                 <label className="form-label" htmlFor="transport-qty">Crop quantity (quintals) <span className="required-star">*</span></label>
