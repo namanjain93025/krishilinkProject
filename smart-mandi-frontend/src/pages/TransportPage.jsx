@@ -70,15 +70,26 @@ function TransportPage() {
     // Default estimate from Find Mandi for the same mandi and quantity, for a savings comparison
     const defaultEstimate = useMemo(() => {
         if (!result || !s.transportSubmitted) return null;
+        const search = s.submittedSearch;
+        const samePickup = search &&
+            Number(search.latitude) === Number(s.transportSubmitted.latitude) &&
+            Number(search.longitude) === Number(s.transportSubmitted.longitude);
+        if (!samePickup) return null;
         const rec = s.recommendations.find((m) =>
             String(m.mandiId) === String(result.mandiId) && Number(m.quantity) === Number(s.transportSubmitted.quantity));
         return rec ? Number(rec.transportationCost) : null;
-    }, [result, s.recommendations, s.transportSubmitted]);
+    }, [result, s.recommendations, s.transportSubmitted, s.submittedSearch]);
 
     const lowest = (result?.options || []).find((o) => o.lowestCost);
     const destination = result && { latitude: result.mandiLatitude, longitude: result.mandiLongitude, label: `${result.marketName} Mandi` };
-    const selectedId = s.transportSelection && result && String(s.transportSelection.mandiId) === String(result.mandiId)
-        ? s.transportSelection.providerId : null;
+    const sel = s.transportSelection;
+    const sub = s.transportSubmitted;
+    const selectedId = sel && result && sub &&
+        String(sel.mandiId) === String(result.mandiId) &&
+        Number(sel.quantity) === Number(sub.quantity) &&
+        Number(sel.latitude) === Number(sub.latitude) &&
+        Number(sel.longitude) === Number(sub.longitude)
+        ? sel.providerId : null;
 
     return (
         <>
