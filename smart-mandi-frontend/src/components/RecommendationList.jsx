@@ -2,11 +2,12 @@ import { useMemo, useState } from "react";
 import { Info, ArrowUpDown, Filter } from "lucide-react";
 import MandiCard from "./MandiCard";
 
+// Sorts and filters use effective values, which reflect an applied transport estimate
 const SORTS = {
-    rank: { label: "Best net revenue", fn: (a, b) => a.rank - b.rank },
-    price: { label: "Highest mandi price", fn: (a, b) => Number(b.modalPrice) - Number(a.modalPrice) },
-    distance: { label: "Shortest distance", fn: (a, b) => Number(a.roadDistanceKm) - Number(b.roadDistanceKm) },
-    transport: { label: "Lowest transport cost", fn: (a, b) => Number(a.transportationCost) - Number(b.transportationCost) }
+    rank: { label: "Best net revenue", fn: (a, b) => b.net - a.net || a.mandi.rank - b.mandi.rank },
+    price: { label: "Highest mandi price", fn: (a, b) => Number(b.mandi.modalPrice) - Number(a.mandi.modalPrice) },
+    distance: { label: "Shortest distance", fn: (a, b) => Number(a.mandi.roadDistanceKm) - Number(b.mandi.roadDistanceKm) },
+    transport: { label: "Lowest transport cost", fn: (a, b) => a.transport - b.transport }
 };
 
 const DISTANCE_FILTERS = [0, 25, 50, 100, 150];
@@ -29,18 +30,28 @@ function RecommendationList({
     const [profitableOnly, setProfitableOnly] = useState(false);
 
     const visible = useMemo(() => {
-        const list = (recommendations || []).filter((m) =>
-            (!maxDistance || Number(m.roadDistanceKm) <= maxDistance) &&
-            (!profitableOnly || Number(m.netRevenue) > 0)
-        );
-        return [...list].sort(SORTS[sortKey].fn);
-    }, [recommendations, sortKey, maxDistance, profitableOnly]);
+        const list = (recommendations || [])
+            .map((mandi) => {
+                const selection = transportSelectionFor ? transportSelectionFor(mandi) : null;
+                const transport = selection ? selection.estimatedCost : Number(mandi.transportationCost);
+                const net = selection ? Number(mandi.grossRevenue) - selection.estimatedCost : Number(mandi.netRevenue);
+                return { mandi, selection, transport, net };
+            })
+            .filter(({ mandi, net }) =>
+                (!maxDistance || Number(mandi.roadDistanceKm) <= maxDistance) &&
+                (!profitableOnly || net > 0)
+            );
+        return list.sort(SORTS[sortKey].fn);
+    }, [recommendations, sortKey, maxDistance, profitableOnly, transportSelectionFor]);
 
     if (!recommendations || recommendations.length === 0) {
         return null;
     }
 
-    const bestNet = Math.max(...recommendations.map((m) => Number(m.netRevenue) || 0));
+    const bestNet = Math.max(...recommendations.map((m) => {
+        const selection = transportSelectionFor ? transportSelectionFor(m) : null;
+        return (selection ? Number(m.grossRevenue) - selection.estimatedCost : Number(m.netRevenue)) || 0;
+    }));
 
     return (
         <section className="recommendation-list-wrapper" aria-label="Mandi Recommendations List">
@@ -80,7 +91,7 @@ function RecommendationList({
                 </div>
             ) : (
                 <div className="mandi-cards-stack">
-                    {visible.map((mandi, i) => (
+                    {visible.map(({ mandi, selection }, i) => (
                         <MandiCard
                             key={mandi.mandiId || `mandi-${mandi.rank}`}
                             index={i}
@@ -94,7 +105,7 @@ function RecommendationList({
                             onSellWait={onSellWait}
                             onTransport={onTransport}
                             onWarehouses={onWarehouses}
-                            transportSelection={transportSelectionFor ? transportSelectionFor(mandi) : null}
+                            transportSelection={selection}
                             onClearTransport={onClearTransport}
                         />
                     ))}
