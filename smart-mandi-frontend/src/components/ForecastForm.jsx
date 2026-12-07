@@ -149,7 +149,7 @@ function ForecastForm({
                     <div className="alert-flex-row">
                         <span>
                             No mandis are loaded yet. Search for nearby mandis first in{" "}
-                            <a href="#find-mandis" className="inline-link">Find Best Mandi</a>{" "}
+                            <a href="#/find-mandi" className="inline-link">Find Mandi</a>{" "}
                             or discover nearby mandis using your selected location.
                         </span>
                         {farmerLocation && (

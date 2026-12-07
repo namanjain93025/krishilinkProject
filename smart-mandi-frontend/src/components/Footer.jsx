@@ -1,44 +1,26 @@
 import { Sprout } from "lucide-react";
-
-const CURRENT_YEAR = new Date().getFullYear();
+import { NAV_ITEMS } from "./navigation";
 
 function Footer() {
     return (
-        <footer className="app-footer" id="about">
-            <div className="footer-content">
-                <div className="footer-brand-section">
-                    <div className="footer-brand-header">
-                        <Sprout className="footer-brand-icon" size={24} aria-hidden="true" />
-                        <span className="footer-brand-title">Smart Mandi</span>
+        <footer className="site-footer">
+            <div className="site-footer-inner">
+                <div className="site-footer-brand">
+                    <span className="site-brand-mark"><Sprout size={18} aria-hidden="true" /></span>
+                    <div>
+                        <strong>Smart Mandi</strong>
+                        <p>Compare mandis, forecast prices and plan transport and storage before you sell.</p>
                     </div>
-                    <p className="footer-brand-desc">
-                        An intelligent agricultural market recommendation platform designed to assist Indian farmers in making financially optimal decisions for selling crops by balancing market prices and real road transit costs.
-                    </p>
                 </div>
-
-                <div className="footer-attribution-section">
-                    <h4 className="footer-subtitle">Data & Service Attributions</h4>
-                    <ul className="footer-list">
-                        <li>
-                            <strong>Market Prices:</strong> Synchronized via AGMARKNET (Government of India Open Data Platform).
-                        </li>
-                        <li>
-                            <strong>Map Cartography:</strong> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors.
-                        </li>
-                        <li>
-                            <strong>Routing & Distances:</strong> Powered by the Open Source Routing Machine (<a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">OSRM</a>).
-                        </li>
-                    </ul>
+                <nav className="site-footer-links" aria-label="Footer">
+                    {NAV_ITEMS.map(({ route, label }) => (
+                        <a key={route} href={`#/${route}`}>{label}</a>
+                    ))}
+                </nav>
+                <div className="site-footer-notes">
+                    <p>Prices: Agmarknet (data.gov.in). Maps: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors. Road distances: <a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">OSRM</a>. Photos: Unsplash.</p>
+                    <p>All revenues, forecasts and costs are estimates. Confirm prices, fares and storage space directly before acting.</p>
                 </div>
-            </div>
-
-            <div className="footer-bottom-bar">
-                <p className="footer-disclaimer">
-                    <strong>Disclaimer:</strong> Estimated net revenues and transportation expenses are projections intended for decision guidance. Smart Mandi does not guarantee auction prices, vehicle availability, or market admittance.
-                </p>
-                <p className="footer-copyright">
-                    Smart Mandi &copy; {CURRENT_YEAR} • Agricultural Decision Support System
-                </p>
             </div>
         </footer>
     );

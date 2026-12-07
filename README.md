@@ -5,6 +5,10 @@ KrishiLink is an SIH-ready agricultural marketplace that gives farmers transpare
 **Canonical codebase:** this `do/` directory. See [MIGRATION.md](MIGRATION.md)
 for the consolidation note and local run instructions.
 
+## Smart Mandi (Spring Boot + React)
+
+The `smart-mandi/` and `smart-mandi-frontend/` folders contain the Smart Mandi app (mandi recommendation, price forecast, sell-or-wait, transportation and warehousing). See [smart-mandi/README.md](smart-mandi/README.md).
+
 ## What works
 
 - JWT + bcrypt authentication and role-protected Farmer, Buyer, FPO and Admin dashboards

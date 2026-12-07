@@ -1,5 +1,7 @@
 # Smart Mandi — React Frontend
 
+> Full setup, new Transportation/Warehousing APIs, database changes and test results: see [`../smart-mandi/README.md`](../smart-mandi/README.md).
+
 An intelligent agricultural market recommendation and road transit optimization frontend for Indian farmers.
 
 The Smart Mandi platform helps farmers identify the most financially beneficial mandi (agricultural market yard) to sell their crops by weighing latest commodity modal prices against real-world road distances and round-trip transportation expenses.
@@ -161,6 +163,8 @@ All calls route through the Spring Boot backend (`http://localhost:8080/api`):
 | `/api/mandis/nearby/prices` | `GET` | Retrieves nearby mandis with commodity modal prices |
 | `/api/forecast` | `GET` | Generates 1–7 day statistical price forecast (Linear Regression / Moving Average) |
 | `/api/sell-wait` | `POST` | Evaluates SELL_NOW, WAIT, HOLD, or INSUFFICIENT_DATA using forecast and storage costs |
+| `/api/transport/options` | `GET` | Nearby transport providers with round-trip cost estimates to a mandi |
+| `/api/warehouses/nearby` | `GET` | Compatible nearby warehouses with daily and total storage costs |
 
 ---
 
