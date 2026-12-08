@@ -8,24 +8,27 @@ const RADIUS_PRESETS = [25, 50, 100, 150, 200];
 function CropForm({
     farmerLocation,
     onSubmit,
-    isLoading
+    isLoading,
+    initialValues = null
 }) {
     // Form fields state
     const [commodities, setCommodities] = useState([]);
     const [varieties, setVarieties] = useState([]);
     const [grades, setGrades] = useState([]);
 
-    const [selectedCommodity, setSelectedCommodity] = useState("");
-    const [selectedVariety, setSelectedVariety] = useState("");
-    const [selectedGrade, setSelectedGrade] = useState("");
-    const [quantity, setQuantity] = useState("");
-    const [radius, setRadius] = useState(100);
-    const [costPerKm, setCostPerKm] = useState("");
+    const [selectedCommodity, setSelectedCommodity] = useState(initialValues?.commodity || "");
+    const [selectedVariety, setSelectedVariety] = useState(initialValues?.variety || "");
+    const [selectedGrade, setSelectedGrade] = useState(initialValues?.grade || "");
+    const [quantity, setQuantity] = useState(initialValues?.quantity ? String(initialValues.quantity) : "");
+    const [radius, setRadius] = useState(initialValues?.radius || 100);
+    const [costPerKm, setCostPerKm] = useState(
+        initialValues?.costPerKm !== undefined && initialValues?.costPerKm !== null ? String(initialValues.costPerKm) : ""
+    );
 
     // Loading states for dropdowns
     const [commoditiesLoading, setCommoditiesLoading] = useState(false);
-    const [varietiesLoading, setVarietiesLoading] = useState(false);
-    const [gradesLoading, setGradesLoading] = useState(false);
+    const [varietiesLoading, setVarietiesLoading] = useState(Boolean(initialValues?.commodity));
+    const [gradesLoading, setGradesLoading] = useState(Boolean(initialValues?.commodity && initialValues?.variety));
 
     // Error states
     const [commodityFetchError, setCommodityFetchError] = useState("");
@@ -68,6 +71,29 @@ function CropForm({
         return () => {
             isMounted = false;
         };
+    }, []);
+
+    // Restore variety and grade options when returning with a previous search
+    useEffect(() => {
+        const commodity = initialValues?.commodity;
+        const variety = initialValues?.variety;
+        if (!commodity) return;
+        let isMounted = true;
+        getVarieties(commodity)
+            .then((data) => isMounted && setVarieties(Array.isArray(data) ? data : []))
+            .catch(() => isMounted && setVarietyFetchError(`Could not fetch varieties for ${commodity}.`))
+            .finally(() => isMounted && setVarietiesLoading(false));
+        if (variety) {
+            getGrades(commodity, variety)
+                .then((data) => isMounted && setGrades(Array.isArray(data) ? data : []))
+                .catch(() => isMounted && setGradeFetchError(`Could not fetch grades for ${variety}.`))
+                .finally(() => isMounted && setGradesLoading(false));
+        }
+        return () => {
+            isMounted = false;
+        };
+        // Only runs on mount to restore the previous selection
+        // oxlint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Handle Commodity selection change: fetch varieties immediately

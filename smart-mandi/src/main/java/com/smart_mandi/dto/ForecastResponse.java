@@ -46,4 +46,7 @@ public class ForecastResponse {
     private BigDecimal expectedPriceChangePercent;
 
     private List<DailyForecast> forecasts;
+
+    // Observed daily prices used to train the forecast (oldest first)
+    private List<HistoricalPricePoint> historicalPrices;
 }

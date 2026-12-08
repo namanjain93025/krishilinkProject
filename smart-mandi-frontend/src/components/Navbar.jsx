@@ -1,55 +1,46 @@
-import { Sprout } from "lucide-react";
+import { useState } from "react";
+import { Sprout, Menu, X } from "lucide-react";
+import { NAV_ITEMS } from "./navigation";
 
-function Navbar() {
-    const scrollToSection = (e, sectionId) => {
-        e.preventDefault();
-        const element = document.getElementById(sectionId);
-        if (element) {
-            element.scrollIntoView({ behavior: "smooth" });
-        }
-    };
+function Navbar({ activeRoute }) {
+    const [open, setOpen] = useState(false);
 
     return (
-        <header className="navbar-header">
-            <nav className="navbar-container" aria-label="Main Navigation">
-                <a href="#home" className="navbar-brand" onClick={(e) => scrollToSection(e, "home")}>
-                    <div className="brand-icon-wrapper" aria-hidden="true">
-                        <Sprout className="brand-icon" size={28} />
-                    </div>
-                    <div className="brand-text">
-                        <span className="brand-title">Smart Mandi</span>
-                        <span className="brand-tagline">Better Markets. Better Returns.</span>
-                    </div>
+        <header className="site-nav">
+            <div className="site-nav-inner">
+                <a href="#/home" className="site-brand" onClick={() => setOpen(false)}>
+                    <span className="site-brand-mark"><Sprout size={20} aria-hidden="true" /></span>
+                    <span className="site-brand-text">
+                        <strong>Smart Mandi</strong>
+                        <small>Market &amp; selling decisions</small>
+                    </span>
                 </a>
 
-                <ul className="navbar-links">
-                    <li>
-                        <a href="#home" onClick={(e) => scrollToSection(e, "home")}>
-                            Home
+                <button
+                    type="button"
+                    className="site-nav-toggle"
+                    aria-label={open ? "Close menu" : "Open menu"}
+                    aria-expanded={open}
+                    onClick={() => setOpen((v) => !v)}
+                >
+                    {open ? <X size={22} /> : <Menu size={22} />}
+                </button>
+
+                <nav className={`site-nav-links ${open ? "is-open" : ""}`} aria-label="Primary">
+                    {NAV_ITEMS.map(({ route, label, Icon }) => (
+                        <a
+                            key={route}
+                            href={`#/${route}`}
+                            className={`site-nav-link ${activeRoute === route ? "is-active" : ""}`}
+                            aria-current={activeRoute === route ? "page" : undefined}
+                            onClick={() => setOpen(false)}
+                        >
+                            <Icon size={16} aria-hidden="true" />
+                            <span>{label}</span>
                         </a>
-                    </li>
-                    <li>
-                        <a href="#find-mandis" onClick={(e) => scrollToSection(e, "find-mandis")}>
-                            Find Best Mandi
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#price-forecast" onClick={(e) => scrollToSection(e, "price-forecast")}>
-                            Price Forecast
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#sell-wait" onClick={(e) => scrollToSection(e, "sell-wait")}>
-                            Sell or Wait
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#how-it-works" onClick={(e) => scrollToSection(e, "how-it-works")}>
-                            How It Works
-                        </a>
-                    </li>
-                </ul>
-            </nav>
+                    ))}
+                </nav>
+            </div>
         </header>
     );
 }

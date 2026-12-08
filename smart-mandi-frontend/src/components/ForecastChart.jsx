@@ -1,7 +1,9 @@
+import { useState } from "react";
 import {
     ResponsiveContainer,
-    LineChart,
+    ComposedChart,
     Line,
+    Area,
     XAxis,
     YAxis,
     CartesianGrid,
@@ -21,117 +23,127 @@ function ForecastTooltip({ active, payload }) {
             <p className="tooltip-date">{formatDate(point.date)}</p>
             {point.observedPrice !== null && (
                 <p className="tooltip-value observed">
-                    Latest Observed: <strong>{formatNullableCurrency(point.observedPrice)} / Qtl</strong>
+                    Observed: <strong>{formatNullableCurrency(point.observedPrice)} / qtl</strong>
                 </p>
             )}
             {point.predictedPrice !== null && (
                 <p className="tooltip-value predicted">
-                    Predicted Price: <strong>{formatNullableCurrency(point.predictedPrice)} / Qtl</strong>
+                    Predicted: <strong>{formatNullableCurrency(point.predictedPrice)} / qtl</strong>
                 </p>
             )}
         </div>
     );
 }
 
+const toNumber = (v) => (v !== null && v !== undefined && !isNaN(Number(v)) ? Number(v) : null);
+
+// Plots only real observed daily prices from the backend and the model's predictions
 function ForecastChart({ forecast }) {
+    const [showHistory, setShowHistory] = useState(true);
+
     if (!forecast || !Array.isArray(forecast.forecasts) || forecast.forecasts.length === 0) {
         return null;
     }
 
-    const hasObserved =
-        forecast.currentPrice !== null &&
-        forecast.currentPrice !== undefined &&
-        !isNaN(Number(forecast.currentPrice));
-
+    const history = Array.isArray(forecast.historicalPrices) ? forecast.historicalPrices : [];
+    const currentPrice = toNumber(forecast.currentPrice);
     const chartData = [];
 
-    if (hasObserved && forecast.latestPriceDate) {
+    if (showHistory && history.length > 0) {
+        history.forEach((p) => {
+            if (p?.date) {
+                chartData.push({ date: p.date, shortDate: formatShortDate(p.date), observedPrice: toNumber(p.price), predictedPrice: null });
+            }
+        });
+    } else if (currentPrice !== null && forecast.latestPriceDate) {
         chartData.push({
             date: forecast.latestPriceDate,
             shortDate: formatShortDate(forecast.latestPriceDate),
-            observedPrice: Number(forecast.currentPrice),
+            observedPrice: currentPrice,
             predictedPrice: null
         });
     }
 
     forecast.forecasts.forEach((item) => {
-        if (item && item.date) {
+        if (item?.date) {
             chartData.push({
                 date: item.date,
                 shortDate: formatShortDate(item.date),
                 observedPrice: null,
-                predictedPrice:
-                    item.predictedPrice !== null && item.predictedPrice !== undefined
-                        ? Number(item.predictedPrice)
-                        : null
+                predictedPrice: toNumber(item.predictedPrice)
             });
         }
     });
 
+    const firstForecastDate = forecast.forecasts[0]?.date;
+
     return (
         <div className="forecast-chart-card">
             <div className="chart-header">
-                <h4 className="chart-title">
-                    Price Forecast Trajectory ({forecast.commodity} — {forecast.variety})
-                </h4>
-                <p className="chart-subtitle">
-                    Comparing latest observed price ({formatDate(forecast.latestPriceDate)}) with predicted prices for the next {forecast.forecastDays} {forecast.forecastDays === 1 ? "day" : "days"}.
-                </p>
+                <div>
+                    <h4 className="chart-title">Observed and Predicted Prices</h4>
+                    <p className="chart-subtitle">
+                        Solid line: observed daily prices{history.length ? ` (${history.length} days)` : ""}. Dashed line: model predictions.
+                    </p>
+                </div>
+                {history.length > 0 && (
+                    <div className="segmented" role="group" aria-label="Chart range">
+                        <button type="button" className={showHistory ? "is-active" : ""} onClick={() => setShowHistory(true)}>History + forecast</button>
+                        <button type="button" className={!showHistory ? "is-active" : ""} onClick={() => setShowHistory(false)}>Forecast only</button>
+                    </div>
+                )}
             </div>
-
             <div className="chart-responsive-box">
                 <ResponsiveContainer width="100%" height={320}>
-                    <LineChart data={chartData} margin={{ top: 16, right: 24, left: 10, bottom: 8 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                        <XAxis
-                            dataKey="shortDate"
-                            tick={{ fontSize: 12, fill: "#64748B" }}
-                            tickMargin={8}
-                        />
+                    <ComposedChart data={chartData} margin={{ top: 16, right: 20, left: 4, bottom: 4 }}>
+                        <defs>
+                            <linearGradient id="observedFill" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor="#2E7D4F" stopOpacity={0.18} />
+                                <stop offset="100%" stopColor="#2E7D4F" stopOpacity={0} />
+                            </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#ECE6D6" vertical={false} />
+                        <XAxis dataKey="shortDate" tick={{ fontSize: 12, fill: "#64748B" }} tickLine={false} axisLine={{ stroke: "#E7E1D2" }} minTickGap={12} />
                         <YAxis
-                            domain={["auto", "auto"]}
                             tick={{ fontSize: 12, fill: "#64748B" }}
-                            tickFormatter={(val) => `₹${val}`}
-                            width={70}
+                            tickLine={false}
+                            axisLine={false}
+                            domain={["auto", "auto"]}
+                            tickFormatter={(v) => `₹${Number(v).toLocaleString("en-IN")}`}
+                            width={72}
                         />
                         <Tooltip content={<ForecastTooltip />} />
                         <Legend wrapperStyle={{ fontSize: "13px", paddingTop: "8px" }} />
-                        {hasObserved && (
+                        {firstForecastDate && (
                             <ReferenceLine
-                                y={Number(forecast.currentPrice)}
-                                stroke="#64748B"
-                                strokeDasharray="3 3"
-                                label={{
-                                    value: `Latest: ₹${Number(forecast.currentPrice).toFixed(0)}`,
-                                    position: "insideTopRight",
-                                    fill: "#475569",
-                                    fontSize: 11
-                                }}
+                                x={formatShortDate(firstForecastDate)}
+                                stroke="#B45309"
+                                strokeDasharray="4 4"
+                                label={{ value: "Forecast starts", position: "insideTopLeft", fill: "#B45309", fontSize: 11 }}
                             />
                         )}
-                        <Line
+                        <Area
                             type="monotone"
                             dataKey="observedPrice"
-                            name="Latest Observed Price (₹/Qtl)"
-                            stroke="#0284C7"
-                            strokeWidth={2}
-                            dot={{ r: 6, fill: "#0284C7", stroke: "#FFFFFF", strokeWidth: 2 }}
+                            name="Observed price (₹/qtl)"
+                            stroke="#2E7D4F"
+                            strokeWidth={2.25}
+                            fill="url(#observedFill)"
+                            dot={{ r: 3, fill: "#2E7D4F", strokeWidth: 0 }}
                             connectNulls={false}
-                            isAnimationActive={false}
                         />
                         <Line
                             type="monotone"
                             dataKey="predictedPrice"
-                            name="Predicted Price (₹/Qtl)"
-                            stroke="#166534"
+                            name="Predicted price (₹/qtl)"
+                            stroke="#B45309"
                             strokeWidth={2.5}
                             strokeDasharray="6 4"
-                            dot={{ r: 4, fill: "#166534", stroke: "#FFFFFF", strokeWidth: 1.5 }}
+                            dot={{ r: 4, fill: "#B45309", stroke: "#FFFFFF", strokeWidth: 1.5 }}
                             activeDot={{ r: 6 }}
                             connectNulls={false}
-                            isAnimationActive={false}
                         />
-                    </LineChart>
+                    </ComposedChart>
                 </ResponsiveContainer>
             </div>
         </div>

@@ -1,5 +1,7 @@
 package com.smart_mandi.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -16,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.smart_mandi.dto.ForecastRequest;
 import com.smart_mandi.dto.ForecastResponse;
+import com.smart_mandi.dto.HistoricalPricePoint;
 import com.smart_mandi.entity.Commodity;
 import com.smart_mandi.entity.CropPrice;
 import com.smart_mandi.entity.Mandi;
@@ -241,6 +244,17 @@ public class PriceForecastService {
                 )
 
                 .forecasts(result.forecasts())
+
+                .historicalPrices(
+                    dailyPrices.entrySet()
+                            .stream()
+                            .map(entry -> HistoricalPricePoint.builder()
+                                    .date(entry.getKey())
+                                    .price(BigDecimal.valueOf(entry.getValue())
+                                            .setScale(2, RoundingMode.HALF_UP))
+                                    .build())
+                            .toList()
+                )
 
                 .build();
     }
