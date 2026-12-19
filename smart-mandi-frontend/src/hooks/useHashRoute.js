@@ -1,6 +1,17 @@
 import { useEffect, useState } from "react";
 
-export const ROUTES = ["home", "find-mandi", "forecast", "sell-wait", "transport", "warehousing"];
+export const ROUTES = [
+    "home",
+    "find-mandi",
+    "forecast",
+    "sell-wait",
+    "transport",
+    "warehousing",
+    "login",
+    "register",
+    "dashboard",
+    "admin"
+];
 
 const parseHash = () => {
     const key = window.location.hash.replace(/^#\/?/, "").split("?")[0];

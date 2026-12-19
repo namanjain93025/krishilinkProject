@@ -1,9 +1,18 @@
 import { useState } from "react";
-import { Sprout, Menu, X } from "lucide-react";
+import { Sprout, Menu, X, LayoutDashboard, Shield, LogIn, LogOut } from "lucide-react";
 import { NAV_ITEMS } from "./navigation";
+import { useAuth } from "../context/AuthContext";
+import { navigate } from "../hooks/useHashRoute";
 
 function Navbar({ activeRoute }) {
     const [open, setOpen] = useState(false);
+    const { isAuthenticated, isAdmin, user, logout } = useAuth();
+
+    const handleLogout = async () => {
+        setOpen(false);
+        await logout();
+        navigate("home");
+    };
 
     return (
         <header className="site-nav">
@@ -39,6 +48,42 @@ function Navbar({ activeRoute }) {
                             <span>{label}</span>
                         </a>
                     ))}
+
+                    {isAuthenticated ? (
+                        <>
+                            <a
+                                href="#/dashboard"
+                                className={`site-nav-link ${activeRoute === "dashboard" ? "is-active" : ""}`}
+                                onClick={() => setOpen(false)}
+                            >
+                                <LayoutDashboard size={16} aria-hidden="true" />
+                                <span>{user?.fullName?.split(" ")[0] || "Dashboard"}</span>
+                            </a>
+                            {isAdmin && (
+                                <a
+                                    href="#/admin"
+                                    className={`site-nav-link ${activeRoute === "admin" ? "is-active" : ""}`}
+                                    onClick={() => setOpen(false)}
+                                >
+                                    <Shield size={16} aria-hidden="true" />
+                                    <span>Admin</span>
+                                </a>
+                            )}
+                            <button type="button" className="site-nav-link site-nav-logout" onClick={handleLogout}>
+                                <LogOut size={16} aria-hidden="true" />
+                                <span>Sign Out</span>
+                            </button>
+                        </>
+                    ) : (
+                        <a
+                            href="#/login"
+                            className={`site-nav-link ${activeRoute === "login" || activeRoute === "register" ? "is-active" : ""}`}
+                            onClick={() => setOpen(false)}
+                        >
+                            <LogIn size={16} aria-hidden="true" />
+                            <span>Sign In</span>
+                        </a>
+                    )}
                 </nav>
             </div>
         </header>
