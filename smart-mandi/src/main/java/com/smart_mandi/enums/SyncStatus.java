@@ -1,4 +1,4 @@
-package com.smart_mandi.entity;
+package com.smart_mandi.enums;
 
 
 public enum SyncStatus {

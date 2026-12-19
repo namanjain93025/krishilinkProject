@@ -10,10 +10,12 @@ import com.smart_mandi.repository.CommodityRepository;
 import com.smart_mandi.repository.CropPriceRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -21,7 +23,14 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CropPricePersistenceService {
+
+    public enum HistoricalSaveOutcome {
+        INSERTED,
+        SKIPPED_EXISTING,
+        CONFLICT
+    }
 
     private final MandiRepository mandiRepository;
 
@@ -44,13 +53,55 @@ public class CropPricePersistenceService {
     @Transactional
     public boolean saveHistoricalPrice(MandiPriceDto dto) {
 
+        return saveHistoricalPriceWithOutcome(dto) == HistoricalSaveOutcome.INSERTED;
+    }
+
+    @Transactional
+    public HistoricalSaveOutcome saveHistoricalPriceWithOutcome(MandiPriceDto dto) {
+
         return savePriceInternal(dto, true);
+    }
+
+    @Transactional(readOnly = true)
+    public HistoricalSaveOutcome previewHistoricalPriceOutcome(MandiPriceDto dto) {
+
+        String state = required(dto.getState(), "state");
+        String district = required(dto.getDistrict(), "district");
+        String market = required(dto.getMarket(), "market");
+        String commodityName = required(dto.getCommodity(), "commodity");
+        String variety = normalize(dto.getVariety());
+        String grade = normalize(dto.getGrade());
+        LocalDate arrivalDate = parseDate(dto.getArrivalDate());
+
+        Optional<Mandi> mandi = mandiRepository.findByStateAndDistrictAndMarketName(state, district, market);
+        Optional<Commodity> commodity = commodityRepository.findByNameIgnoreCase(commodityName);
+
+        if (mandi.isEmpty() || commodity.isEmpty()) {
+            return HistoricalSaveOutcome.INSERTED;
+        }
+
+        Optional<CropPrice> existingPrice = cropPriceRepository
+                .findByMandiIdAndCommodityIdAndVarietyAndGradeAndArrivalDate(
+                        mandi.get().getId(),
+                        commodity.get().getId(),
+                        variety,
+                        grade,
+                        arrivalDate
+                );
+
+        if (existingPrice.isEmpty()) {
+            return HistoricalSaveOutcome.INSERTED;
+        }
+
+        return hasPriceConflict(existingPrice.get(), dto)
+                ? HistoricalSaveOutcome.CONFLICT
+                : HistoricalSaveOutcome.SKIPPED_EXISTING;
     }
 
 
     // Common persistence logic
 
-    private boolean savePriceInternal(
+    private HistoricalSaveOutcome savePriceInternal(
             MandiPriceDto dto,
             boolean skipExisting) {
 
@@ -115,11 +166,25 @@ public class CropPricePersistenceService {
                     );
 
 
-        // Step 5: Skip existing records during historical import
+        // Step 5: Skip existing records during historical import (and report conflicts)
 
         if (skipExisting && existingPrice.isPresent()) {
 
-            return false;
+            CropPrice existing = existingPrice.get();
+
+            if (hasPriceConflict(existing, dto)) {
+                log.warn(
+                        "Price conflict detected during historical import (preserving existing): "
+                                + "mandi={}, commodity={}, variety={}, grade={}, date={}, "
+                                + "existing=[min={}, max={}, modal={}], incoming=[min={}, max={}, modal={}]",
+                        market, commodityName, variety, grade, arrivalDate,
+                        existing.getMinPrice(), existing.getMaxPrice(), existing.getModalPrice(),
+                        dto.getMinPrice(), dto.getMaxPrice(), dto.getModalPrice()
+                );
+                return HistoricalSaveOutcome.CONFLICT;
+            }
+
+            return HistoricalSaveOutcome.SKIPPED_EXISTING;
         }
 
 
@@ -149,7 +214,23 @@ public class CropPricePersistenceService {
 
         cropPriceRepository.save(cropPrice);
 
-        return true;
+        return HistoricalSaveOutcome.INSERTED;
+    }
+
+    private boolean hasPriceConflict(CropPrice existing, MandiPriceDto incoming) {
+        return !pricesEqual(existing.getMinPrice(), incoming.getMinPrice())
+                || !pricesEqual(existing.getMaxPrice(), incoming.getMaxPrice())
+                || !pricesEqual(existing.getModalPrice(), incoming.getModalPrice());
+    }
+
+    private boolean pricesEqual(BigDecimal a, BigDecimal b) {
+        if (a == null && b == null) {
+            return true;
+        }
+        if (a == null || b == null) {
+            return false;
+        }
+        return a.compareTo(b) == 0;
     }
 
 

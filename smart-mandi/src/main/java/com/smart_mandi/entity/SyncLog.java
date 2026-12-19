@@ -2,12 +2,12 @@ package com.smart_mandi.entity;
 
 
 
-import com.smart_mandi.entity.SyncStatus;
-
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+
+import com.smart_mandi.enums.SyncStatus;
 
 @Entity
 @Table(

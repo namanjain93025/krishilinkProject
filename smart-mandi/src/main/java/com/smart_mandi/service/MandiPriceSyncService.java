@@ -13,7 +13,7 @@ import com.smart_mandi.client.AgmarknetApiClient;
 import com.smart_mandi.dto.external.MandiPriceDto;
 import com.smart_mandi.entity.State;
 import com.smart_mandi.entity.SyncLog;
-import com.smart_mandi.entity.SyncStatus;
+import com.smart_mandi.enums.SyncStatus;
 import com.smart_mandi.repository.StateRepository;
 import com.smart_mandi.repository.SyncLogRepository;
 

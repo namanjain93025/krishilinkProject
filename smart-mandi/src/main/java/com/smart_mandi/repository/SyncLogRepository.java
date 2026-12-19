@@ -2,7 +2,8 @@ package com.smart_mandi.repository;
 
 
 import com.smart_mandi.entity.SyncLog;
-import com.smart_mandi.entity.SyncStatus;
+import com.smart_mandi.enums.SyncStatus;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

@@ -13,6 +13,8 @@ public class MandiApiResponse {
 
     private List<MandiPriceDto> data;
 
+    private Meta meta;
+
     public MandiApiResponse() {
     }
 
@@ -20,11 +22,10 @@ public class MandiApiResponse {
         this.data = data;
     }
 
-//    public List<MandiPriceDto> getData() {
-//        return data;
-//    }
-
-//    public void setData(List<MandiPriceDto> data) {
-//        this.data = data;
-//    }
+    @Getter
+    @Setter
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Meta {
+        private Integer total;
+    }
 }
